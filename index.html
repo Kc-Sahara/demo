@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creator Onboarding Demo</title>
+<style>
+html, body, #root { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; }
+</style>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-type="module">
+const { useState, useEffect, useRef } = React;
+
+// ─── Color Palette (matching CREATOR dark-sidebar style) ───
+const C = {
+  bg: "#0f1117",
+  sidebar: "#161920",
+  sidebarActive: "#2563eb",
+  card: "#1c1f28",
+  cardBorder: "#2a2d38",
+  surface: "#23262f",
+  text: "#e4e6ec",
+  textMuted: "#8b8fa3",
+  accent: "#2563eb",
+  accentLight: "#3b82f6",
+  green: "#22c55e",
+  greenBg: "#162a1f",
+  orange: "#f59e0b",
+  orangeBg: "#2a2210",
+  red: "#ef4444",
+  redBg: "#2a1618",
+  purple: "#a855f7",
+  purpleBg: "#1f1630",
+  border: "#2a2d38",
+  inputBg: "#161920",
+  white: "#ffffff",
+};
+
+// ─── Icons (inline SVGs) ───
+const Icons = {
+  home: (
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1" /></svg>
+  ),
+  user: (
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zm-4 7a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+  ),
+  shield: (
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+  ),
+  database: (
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg>
+  ),
+  bot: (
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><rect x="3" y="8" width="18" height="12" rx="2" /><path d="M12 8V5m-4 7h.01M16 12h.01M9 16h6" /></svg>
+  ),
+  check: (
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3"><path d="M5 13l4 4L19 7" /></svg>
+  ),
+  chevron: (
+    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M9 5l7 7-7 7" /></svg>
+  ),
+  spark: (
+    <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61z" /></svg>
+  ),
+  lock: (
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0110 0v4" /></svg>
+  ),
+  globe: (
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" /></svg>
+  ),
+  image: (
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="M21 15l-5-5L5 21" /></svg>
+  ),
+  tag: (
+    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M7 7h.01M2 12l8.5-8.5A2 2 0 0111.91 3H20a2 2 0 012 2v8.09a2 2 0 01-.59 1.41L13 23l-11-11z" /></svg>
+  ),
+  clock: (
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
+  ),
+};
+
+// ─── Reusable Components ───
+const Badge = ({ children, color = C.accent, bg }) => (
+  <span style={{
+    display: "inline-flex", alignItems: "center", gap: 4,
+    padding: "2px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600,
+    color: color, background: bg || color + "18",
+  }}>{children}</span>
+);
+
+const Button = ({ children, onClick, variant = "primary", disabled, style = {}, size = "md" }) => {
+  const base = {
+    display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+    border: "none", borderRadius: 8, cursor: disabled ? "not-allowed" : "pointer",
+    fontWeight: 600, transition: "all 0.2s",
+    fontSize: size === "sm" ? 13 : 14,
+    padding: size === "sm" ? "6px 14px" : "10px 24px",
+    opacity: disabled ? 0.5 : 1,
+  };
+  const variants = {
+    primary: { ...base, background: C.accent, color: C.white },
+    secondary: { ...base, background: C.surface, color: C.text, border: `1px solid ${C.border}` },
+    ghost: { ...base, background: "transparent", color: C.textMuted },
+    success: { ...base, background: C.green, color: C.white },
+  };
+  return <button onClick={disabled ? undefined : onClick} style={{ ...variants[variant], ...style }}>{children}</button>;
+};
+
+const Input = ({ label, value, onChange, placeholder, type = "text", disabled, icon }) => (
+  <div style={{ marginBottom: 16 }}>
+    {label && <label style={{ display: "block", fontSize: 13, color: C.textMuted, marginBottom: 6, fontWeight: 500 }}>{label}</label>}
+    <div style={{ position: "relative" }}>
+      {icon && <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: C.textMuted }}>{icon}</span>}
+      <input
+        type={type} value={value} onChange={e => onChange?.(e.target.value)} placeholder={placeholder} disabled={disabled}
+        style={{
+          width: "100%", padding: icon ? "10px 14px 10px 38px" : "10px 14px",
+          background: C.inputBg, border: `1px solid ${C.border}`, borderRadius: 8,
+          color: C.text, fontSize: 14, outline: "none", boxSizing: "border-box",
+          opacity: disabled ? 0.6 : 1,
+        }}
+      />
+    </div>
+  </div>
+);
+
+const Card = ({ children, style = {} }) => (
+  <div style={{
+    background: C.card, border: `1px solid ${C.cardBorder}`,
+    borderRadius: 12, padding: 24, ...style,
+  }}>{children}</div>
+);
+
+const Select = ({ label, value, onChange, options }) => (
+  <div style={{ marginBottom: 16 }}>
+    {label && <label style={{ display: "block", fontSize: 13, color: C.textMuted, marginBottom: 6, fontWeight: 500 }}>{label}</label>}
+    <select value={value} onChange={e => onChange?.(e.target.value)} style={{
+      width: "100%", padding: "10px 14px", background: C.inputBg, border: `1px solid ${C.border}`,
+      borderRadius: 8, color: C.text, fontSize: 14, outline: "none",
+    }}>
+      {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  </div>
+);
+
+// ─── Step 0: Account Binding ───
+function Step0({ onNext }) {
+  const [phase, setPhase] = useState("idle"); // idle, verifying, code, done
+  const [username, setUsername] = useState("ashley_creator");
+  const [password, setPassword] = useState("••••••••••");
+  const [code, setCode] = useState("");
+  const [countdown, setCountdown] = useState(0);
+
+  useEffect(() => {
+    if (phase === "verifying") {
+      const t = setTimeout(() => { setPhase("code"); setCountdown(30); }, 2000);
+      return () => clearTimeout(t);
+    }
+  }, [phase]);
+
+  useEffect(() => {
+    if (countdown > 0) {
+      const t = setTimeout(() => setCountdown(c => c - 1), 1000);
+      return () => clearTimeout(t);
+    }
+  }, [countdown]);
+
+  const handleVerify = () => {
+    if (code.length === 6) {
+      setPhase("done");
+      setTimeout(onNext, 1200);
+    }
+  };
+
+  return (
+    <div>
+      <div style={{ marginBottom: 24 }}>
+        <h2 style={{ color: C.text, fontSize: 22, margin: 0, marginBottom: 8 }}>Account Binding</h2>
+        <p style={{ color: C.textMuted, margin: 0, fontSize: 14 }}>Bind the Creator's OnlyFans account to start the onboarding process.</p>
+      </div>
+
+      <Card>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
+          <div style={{ width: 48, height: 48, borderRadius: 12, background: `linear-gradient(135deg, ${C.accent}, ${C.purple})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span style={{ fontSize: 22 }}>🔗</span>
+          </div>
+          <div>
+            <div style={{ color: C.text, fontWeight: 600, fontSize: 16 }}>OnlyFans Authentication</div>
+            <div style={{ color: C.textMuted, fontSize: 13 }}>Securely bind creator credentials</div>
+          </div>
+          {phase === "done" && <Badge color={C.green} style={{ marginLeft: "auto" }}>Verified</Badge>}
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <Input label="Username / Email" value={username} onChange={setUsername} icon={Icons.user} />
+          <Input label="Password" value={password} type="password" icon={Icons.lock} />
+        </div>
+
+        {phase === "idle" && (
+          <Button onClick={() => setPhase("verifying")} style={{ marginTop: 8 }}>
+            {Icons.shield} <span>Authenticate Account</span>
+          </Button>
+        )}
+
+        {phase === "verifying" && (
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16, padding: 16, background: C.surface, borderRadius: 8 }}>
+            <div className="spinner" style={{ width: 20, height: 20, border: `3px solid ${C.border}`, borderTopColor: C.accent, borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+            <span style={{ color: C.text, fontSize: 14 }}>Connecting to OnlyFans and sending verification code...</span>
+          </div>
+        )}
+
+        {phase === "code" && (
+          <div style={{ marginTop: 16, padding: 20, background: C.surface, borderRadius: 8, border: `1px solid ${C.accent}30` }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+              <span style={{ color: C.accent }}>📱</span>
+              <span style={{ color: C.text, fontWeight: 600, fontSize: 14 }}>Verification code sent to Creator's device</span>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              {[0,1,2,3,4,5].map(i => (
+                <input
+                  key={i}
+                  maxLength={1}
+                  value={code[i] || ""}
+                  onChange={e => {
+                    const val = e.target.value;
+                    if (/^\d?$/.test(val)) {
+                      const newCode = code.split("");
+                      newCode[i] = val;
+                      setCode(newCode.join(""));
+                      if (val && i < 5) e.target.nextSibling?.focus();
+                    }
+                  }}
+                  style={{
+                    width: 44, height: 52, textAlign: "center", fontSize: 20, fontWeight: 700,
+                    background: C.inputBg, border: `1px solid ${code[i] ? C.accent : C.border}`,
+                    borderRadius: 8, color: C.text, outline: "none",
+                  }}
+                />
+              ))}
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12 }}>
+              <span style={{ color: C.textMuted, fontSize: 13 }}>{countdown > 0 ? `Resend in ${countdown}s` : "Resend code"}</span>
+              <Button onClick={handleVerify} disabled={code.length < 6} size="sm">Verify</Button>
+            </div>
+          </div>
+        )}
+
+        {phase === "done" && (
+          <div style={{ marginTop: 16, padding: 16, background: C.greenBg, borderRadius: 8, border: `1px solid ${C.green}30`, display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ color: C.green }}>{Icons.check}</div>
+            <div>
+              <div style={{ color: C.green, fontWeight: 600, fontSize: 14 }}>Account verified successfully!</div>
+              <div style={{ color: C.textMuted, fontSize: 13 }}>Creator: Ashley W. — Proceeding to next step...</div>
+            </div>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+// ─── Step 1: Bank & Revenue Sharing ───
+function Step1({ onNext }) {
+  const [confirmed, setConfirmed] = useState(false);
+
+  return (
+    <div>
+      <div style={{ marginBottom: 24 }}>
+        <h2 style={{ color: C.text, fontSize: 22, margin: 0, marginBottom: 8 }}>Bank & Revenue Sharing</h2>
+        <p style={{ color: C.textMuted, margin: 0, fontSize: 14 }}>Confirm banking information and review the revenue split configuration.</p>
+      </div>
+
+      <Card style={{ marginBottom: 20 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+          <div style={{ width: 42, height: 42, borderRadius: 10, background: C.greenBg, display: "flex", alignItems: "center", justifyContent: "center", color: C.green, fontSize: 20 }}>🏦</div>
+          <div>
+            <div style={{ color: C.text, fontWeight: 600 }}>Bank Account Data</div>
+            <div style={{ color: C.textMuted, fontSize: 13 }}>Connected via OnlyFans</div>
+          </div>
+          <Badge color={C.green} style={{ marginLeft: "auto" }}>Connected</Badge>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <div style={{ padding: 14, background: C.surface, borderRadius: 8 }}>
+            <div style={{ color: C.textMuted, fontSize: 12, marginBottom: 4 }}>Account Type</div>
+            <div style={{ color: C.text, fontWeight: 600, fontSize: 15 }}>Checking</div>
+          </div>
+          <div style={{ padding: 14, background: C.surface, borderRadius: 8 }}>
+            <div style={{ color: C.textMuted, fontSize: 12, marginBottom: 4 }}>Bank</div>
+            <div style={{ color: C.text, fontWeight: 600, fontSize: 15 }}>JPMORGAN CHASE BANK, NA</div>
+          </div>
+          <div style={{ padding: 14, background: C.surface, borderRadius: 8, gridColumn: "1 / -1" }}>
+            <div style={{ color: C.textMuted, fontSize: 12, marginBottom: 4 }}>Account Number</div>
+            <div style={{ color: C.text, fontWeight: 600, fontSize: 15 }}>*******2672</div>
+          </div>
+        </div>
+      </Card>
+
+      <Card>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 20 }}>
+          <span style={{ fontSize: 18 }}>💰</span>
+          <span style={{ color: C.text, fontWeight: 600, fontSize: 16 }}>Revenue Sharing Configuration</span>
+        </div>
+
+        {/* Visual pie-chart-like breakdown */}
+        <div style={{ display: "flex", gap: 16, marginBottom: 20 }}>
+          {[
+            { label: "Creator", pct: 40, color: C.green, desc: "Net earnings" },
+            { label: "OnlyFans", pct: 10, color: C.textMuted, desc: "Platform fee" },
+            { label: "Agency (A)", pct: 30, color: C.accent, desc: "Management" },
+            { label: "Agency (B)", pct: 20, color: C.purple, desc: "Operations" },
+          ].map((item) => (
+            <div key={item.label} style={{ flex: 1, textAlign: "center" }}>
+              <div style={{
+                height: 80, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
+                background: item.color + "18", border: `1px solid ${item.color}40`, marginBottom: 8,
+              }}>
+                <span style={{ color: item.color, fontSize: 28, fontWeight: 800 }}>{item.pct}%</span>
+              </div>
+              <div style={{ color: C.text, fontWeight: 600, fontSize: 14 }}>{item.label}</div>
+              <div style={{ color: C.textMuted, fontSize: 12 }}>{item.desc}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Stacked bar */}
+        <div style={{ marginBottom: 20 }}>
+          <div style={{ display: "flex", borderRadius: 8, overflow: "hidden", height: 28 }}>
+            <div style={{ width: "40%", background: C.green, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <span style={{ color: "#fff", fontSize: 11, fontWeight: 700 }}>Creator 40%</span>
+            </div>
+            <div style={{ width: "10%", background: C.textMuted, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <span style={{ color: "#fff", fontSize: 10, fontWeight: 700 }}>OF</span>
+            </div>
+            <div style={{ width: "30%", background: C.accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <span style={{ color: "#fff", fontSize: 11, fontWeight: 700 }}>A 30%</span>
+            </div>
+            <div style={{ width: "20%", background: C.purple, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <span style={{ color: "#fff", fontSize: 11, fontWeight: 700 }}>B 20%</span>
+            </div>
+          </div>
+          <div style={{ color: C.textMuted, fontSize: 12, marginTop: 6, textAlign: "center" }}>Total Revenue Distribution</div>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8 }}>
+          <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}
+            style={{ width: 18, height: 18, accentColor: C.accent }} />
+          <span style={{ color: C.text, fontSize: 14 }}>I confirm the banking information and revenue sharing split are correct.</span>
+        </div>
+
+        <div style={{ marginTop: 16, display: "flex", justifyContent: "flex-end" }}>
+          <Button onClick={onNext} disabled={!confirmed}>Confirm & Continue</Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+// ─── Step 2: Proxy & Data Sync ───
+function Step2({ onNext }) {
+  const tasks = [
+    { name: "VAULT_MEDIA_FULL_CRAWLER", icon: "📁", size: "~2.4 GB" },
+    { name: "VAULT_MEDIA_INCREASE_CRAWLER", icon: "📂", size: "~340 MB" },
+    { name: "PAID_MESSAGE_MEDIA_CRAWLER", icon: "💬", size: "~1.1 GB" },
+    { name: "PAID_NOTIFICATION_FULL_CRAWLER", icon: "🔔", size: "~580 MB" },
+    { name: "PAID_NOTIFICATION_INCREASE_CRAWLER", icon: "🔔", size: "~120 MB" },
+    { name: "SPEND_FAN_GALLERY_CRAWLER", icon: "👥", size: "~90 MB" },
+  ];
+
+  const [progresses, setProgresses] = useState(tasks.map(() => 0));
+  const [started, setStarted] = useState(false);
+  const [allDone, setAllDone] = useState(false);
+  const intervalsRef = useRef([]);
+
+  const startSync = () => {
+    setStarted(true);
+    tasks.forEach((_, i) => {
+      const speed = 0.5 + Math.random() * 2;
+      const delay = i * 400;
+      setTimeout(() => {
+        const iv = setInterval(() => {
+          setProgresses(prev => {
+            const next = [...prev];
+            next[i] = Math.min(100, next[i] + speed + Math.random());
+            return next;
+          });
+        }, 100);
+        intervalsRef.current.push(iv);
+      }, delay);
+    });
+  };
+
+  useEffect(() => {
+    if (started && progresses.every(p => p >= 100)) {
+      intervalsRef.current.forEach(clearInterval);
+      setAllDone(true);
+    }
+  }, [progresses, started]);
+
+  const getETA = (progress) => {
+    if (progress >= 100) return "Done";
+    const remaining = Math.ceil((100 - progress) / 8);
+    return `~${remaining}min`;
+  };
+
+  return (
+    <div>
+      <div style={{ marginBottom: 24 }}>
+        <h2 style={{ color: C.text, fontSize: 22, margin: 0, marginBottom: 8 }}>Proxy Binding & Data Sync</h2>
+        <p style={{ color: C.textMuted, margin: 0, fontSize: 14 }}>Connect secure proxy and sync all creator data for AI training.</p>
+      </div>
+
+      <Card style={{ marginBottom: 20 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ width: 42, height: 42, borderRadius: 10, background: C.purpleBg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {Icons.globe}
+            </div>
+            <div>
+              <div style={{ color: C.text, fontWeight: 600 }}>CAI Secure Proxy</div>
+              <div style={{ color: C.textMuted, fontSize: 13 }}>proxy-us-west-2.cai-secure.net</div>
+            </div>
+          </div>
+          <Badge color={C.green}>Connected</Badge>
+        </div>
+      </Card>
+
+      <Card>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ color: C.accent }}>{Icons.database}</span>
+            <span style={{ color: C.text, fontWeight: 600, fontSize: 16 }}>Data Sync Tasks</span>
+          </div>
+          {!started && <Button onClick={startSync} size="sm">{Icons.spark} Start All Tasks</Button>}
+          {allDone && <Badge color={C.green}>All Complete</Badge>}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {tasks.map((task, i) => (
+            <div key={task.name} style={{
+              padding: 14, background: C.surface, borderRadius: 8,
+              border: `1px solid ${progresses[i] >= 100 ? C.green + "40" : C.border}`,
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span>{task.icon}</span>
+                  <span style={{ color: C.text, fontWeight: 600, fontSize: 13 }}>{task.name}</span>
+                  <span style={{ color: C.textMuted, fontSize: 12 }}>{task.size}</span>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ color: C.textMuted, fontSize: 12 }}>
+                    {Icons.clock} {started ? getETA(progresses[i]) : "Pending"}
+                  </span>
+                  {progresses[i] >= 100 && <span style={{ color: C.green }}>{Icons.check}</span>}
+                </div>
+              </div>
+              <div style={{ height: 6, background: C.bg, borderRadius: 3, overflow: "hidden" }}>
+                <div style={{
+                  height: "100%", borderRadius: 3, transition: "width 0.1s",
+                  width: `${Math.min(100, progresses[i])}%`,
+                  background: progresses[i] >= 100 ? C.green : `linear-gradient(90deg, ${C.accent}, ${C.accentLight})`,
+                }} />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {allDone && (
+          <div style={{ marginTop: 20, display: "flex", justifyContent: "flex-end" }}>
+            <Button onClick={onNext} variant="success">{Icons.check} Proceed to AI Setup</Button>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+// ─── Step 3: AutoPilot Configuration ───
+function Step3({ onNext }) {
+  const [subTab, setSubTab] = useState("ai-setup");
+  const [setupDone, setSetupDone] = useState(false);
+  const [bundlesDone, setBundlesDone] = useState(false);
+  const [configDone, setConfigDone] = useState(false);
+
+  // AI Setup pre-filled data
+  const [aiSetup, setAiSetup] = useState({
+    nickname: "Ashley",
+    gender: "Female",
+    birthdate: "1998-05-14",
+    country: "United States",
+    timezone: "UTC-08:00 (PST)",
+    city: "Los Angeles, CA",
+  });
+
+  // Bundles data
+  const bundles = [
+    { name: "VIP WELCOME", media: 8, desc: "Exclusive welcome set for new VIP subscribers with intimate content", progression: 3, tags: ["selfie", "lingerie", "indoor"], price: "$15" },
+    { name: "WELCOME UPSELL", media: 5, desc: "Teaser bundle to encourage upgrades from free tier", progression: 1, tags: ["casual", "outdoor", "lifestyle"], price: "$5" },
+    { name: "VIP PROMO", media: 12, desc: "Limited-time promotional bundle with premium content", progression: 4, tags: ["bikini", "pool", "glamour"], price: "$25" },
+    { name: "PRICE $75 - $100", media: 20, desc: "High-tier exclusive content collection", progression: 5, tags: ["exclusive", "intimate", "premium"], price: "$75" },
+    { name: "PRICE $5 - $20", media: 6, desc: "Entry-level paid bundle for casual fans", progression: 2, tags: ["selfie", "casual", "tease"], price: "$5" },
+    { name: "PRICE $30 - $50", media: 15, desc: "Mid-tier content with mix of styles", progression: 3, tags: ["fitness", "lifestyle", "indoor"], price: "$30" },
+  ];
+
+  // Auto AI Configs
+  const [configs, setConfigs] = useState({
+    workingHoursStart: "09:00",
+    workingHoursEnd: "23:00",
+    joinNewSubs: true,
+    joinTotalSpend: false,
+    spendThreshold: "50",
+    avoidTopicsOF: "underage, illegal activities, real identity",
+    avoidTopicsPersonal: "family, ex-partners",
+    vipApplication: true,
+    specialServices: false,
+    fanFrustration: true,
+    runOutContent: true,
+    timeWaster: true,
+    blacklist: true,
+  });
+
+  const tabs = [
+    { id: "ai-setup", label: "AI Setup", icon: Icons.bot, done: setupDone },
+    { id: "bundles", label: "Bundles", icon: Icons.image, done: bundlesDone },
+    { id: "auto-config", label: "Auto AI Configs", icon: Icons.clock, done: configDone },
+  ];
+
+  const allDone = setupDone && bundlesDone && configDone;
+
+  return (
+    <div>
+      <div style={{ marginBottom: 24 }}>
+        <h2 style={{ color: C.text, fontSize: 22, margin: 0, marginBottom: 8 }}>AutoPilot Configuration</h2>
+        <p style={{ color: C.textMuted, margin: 0, fontSize: 14 }}>
+          We've pre-filled information from the creator's chat history. Please review and complete the setup.
+        </p>
+        {!allDone && (
+          <div style={{ marginTop: 12, padding: 12, background: C.accent + "12", borderRadius: 8, border: `1px solid ${C.accent}30`, display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ color: C.accent }}>{Icons.spark}</span>
+            <span style={{ color: C.accentLight, fontSize: 13 }}>AI has analyzed historical chat data and pre-populated fields. Items marked with ✨ were auto-generated.</span>
+          </div>
+        )}
+      </div>
+
+      {/* Sub-tabs */}
+      <div style={{ display: "flex", gap: 4, marginBottom: 20, background: C.surface, padding: 4, borderRadius: 10 }}>
+        {tabs.map(tab => (
+          <button key={tab.id} onClick={() => setSubTab(tab.id)} style={{
+            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+            padding: "10px 16px", border: "none", borderRadius: 8, cursor: "pointer",
+            background: subTab === tab.id ? C.card : "transparent",
+            color: subTab === tab.id ? C.text : C.textMuted,
+            fontWeight: 600, fontSize: 13, transition: "all 0.2s",
+          }}>
+            {tab.icon} {tab.label}
+            {tab.done && <span style={{ color: C.green, marginLeft: 4 }}>{Icons.check}</span>}
+          </button>
+        ))}
+      </div>
+
+      {/* AI Setup Tab */}
+      {subTab === "ai-setup" && (
+        <Card>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+            <Input label="Nickname ✨" value={aiSetup.nickname} onChange={v => setAiSetup(p => ({ ...p, nickname: v }))} />
+            <Select label="Gender ✨" value={aiSetup.gender} onChange={v => setAiSetup(p => ({ ...p, gender: v }))}
+              options={[{ value: "Female", label: "Female" }, { value: "Male", label: "Male" }, { value: "Non-binary", label: "Non-binary" }]} />
+            <Input label="Birth Date ✨" value={aiSetup.birthdate} type="date" onChange={v => setAiSetup(p => ({ ...p, birthdate: v }))} />
+            <Select label="Country ✨" value={aiSetup.country} onChange={v => setAiSetup(p => ({ ...p, country: v }))}
+              options={[{ value: "United States", label: "United States" }, { value: "United Kingdom", label: "United Kingdom" }, { value: "Canada", label: "Canada" }]} />
+            <Input label="Time Zone ✨" value={aiSetup.timezone} onChange={v => setAiSetup(p => ({ ...p, timezone: v }))} />
+            <Input label="City / Area ✨" value={aiSetup.city} onChange={v => setAiSetup(p => ({ ...p, city: v }))} />
+          </div>
+          <div style={{ marginTop: 20, display: "flex", justifyContent: "flex-end" }}>
+            <Button onClick={() => { setSetupDone(true); setSubTab("bundles"); }}>
+              {Icons.check} Confirm AI Setup
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Bundles Tab */}
+      {subTab === "bundles" && (
+        <Card style={{ padding: 16 }}>
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0 }}>
+              <thead>
+                <tr>
+                  {["Bundle Name", "Media", "AI Description ✨", "Progression", "AI Tags ✨", "Min Price"].map(h => (
+                    <th key={h} style={{ padding: "10px 12px", textAlign: "left", color: C.textMuted, fontSize: 12, fontWeight: 600, borderBottom: `1px solid ${C.border}`, whiteSpace: "nowrap" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {bundles.map((b, i) => (
+                  <tr key={i} style={{ borderBottom: `1px solid ${C.border}` }}>
+                    <td style={{ padding: "12px", color: C.text, fontWeight: 600, fontSize: 13 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        {b.progression >= 4 ? "🔥" : "📦"} {b.name}
+                      </div>
+                    </td>
+                    <td style={{ padding: "12px", color: C.textMuted, fontSize: 13 }}>
+                      <Badge color={C.accent}>{b.media} files</Badge>
+                    </td>
+                    <td style={{ padding: "12px", color: C.text, fontSize: 13, maxWidth: 200 }}>
+                      <div style={{ display: "flex", alignItems: "flex-start", gap: 4 }}>
+                        <span style={{ color: C.orange, flexShrink: 0 }}>{Icons.spark}</span>
+                        <span style={{ lineHeight: 1.4 }}>{b.desc}</span>
+                      </div>
+                    </td>
+                    <td style={{ padding: "12px" }}>
+                      <div style={{ display: "flex", gap: 3 }}>
+                        {[1,2,3,4,5].map(n => (
+                          <div key={n} style={{
+                            width: 20, height: 20, borderRadius: 4,
+                            background: n <= b.progression ? (b.progression >= 4 ? C.orange : C.accent) : C.surface,
+                            border: `1px solid ${n <= b.progression ? "transparent" : C.border}`,
+                            display: "flex", alignItems: "center", justifyContent: "center",
+                            color: "#fff", fontSize: 10, fontWeight: 700,
+                          }}>{n <= b.progression ? n : ""}</div>
+                        ))}
+                      </div>
+                    </td>
+                    <td style={{ padding: "12px" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                        {b.tags.map(t => (
+                          <span key={t} style={{
+                            padding: "2px 8px", borderRadius: 12, fontSize: 11, fontWeight: 500,
+                            background: C.surface, color: C.textMuted, border: `1px solid ${C.border}`,
+                            display: "inline-flex", alignItems: "center", gap: 3,
+                          }}>{Icons.tag} {t}</span>
+                        ))}
+                      </div>
+                    </td>
+                    <td style={{ padding: "12px", color: C.green, fontWeight: 700, fontSize: 14 }}>{b.price}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div style={{ marginTop: 20, display: "flex", justifyContent: "flex-end" }}>
+            <Button onClick={() => { setBundlesDone(true); setSubTab("auto-config"); }}>
+              {Icons.check} Confirm Bundles
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Auto AI Configs Tab */}
+      {subTab === "auto-config" && (
+        <Card>
+          {/* Working Hours */}
+          <div style={{ marginBottom: 24 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+              <span style={{ color: C.accent }}>{Icons.clock}</span>
+              <span style={{ color: C.text, fontWeight: 600 }}>Working Hours</span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <Input label="Start Time" value={configs.workingHoursStart} type="time" onChange={v => setConfigs(p => ({ ...p, workingHoursStart: v }))} />
+              <Input label="End Time" value={configs.workingHoursEnd} type="time" onChange={v => setConfigs(p => ({ ...p, workingHoursEnd: v }))} />
+            </div>
+          </div>
+
+          {/* Target User Join Criteria */}
+          <div style={{ marginBottom: 24, padding: 16, background: C.surface, borderRadius: 8 }}>
+            <div style={{ color: C.text, fontWeight: 600, marginBottom: 12 }}>Target User — Join Criteria</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {[
+                { key: "joinNewSubs", label: "New Subscribers" },
+                { key: "joinTotalSpend", label: "Total Spend Threshold" },
+              ].map(item => (
+                <label key={item.key} style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+                  <input type="checkbox" checked={configs[item.key]} onChange={e => setConfigs(p => ({ ...p, [item.key]: e.target.checked }))}
+                    style={{ width: 18, height: 18, accentColor: C.accent }} />
+                  <span style={{ color: C.text, fontSize: 14 }}>{item.label}</span>
+                </label>
+              ))}
+              {configs.joinTotalSpend && (
+                <Input label="Minimum Spend ($)" value={configs.spendThreshold} onChange={v => setConfigs(p => ({ ...p, spendThreshold: v }))} />
+              )}
+            </div>
+          </div>
+
+          {/* Remove/Exit Triggers */}
+          <div style={{ marginBottom: 24, padding: 16, background: C.surface, borderRadius: 8 }}>
+            <div style={{ color: C.text, fontWeight: 600, marginBottom: 12 }}>Remove / Exit Triggers</div>
+            <div style={{ marginBottom: 12 }}>
+              <Input label="Avoid Topics — OF Red Lines (from Boundaries)" value={configs.avoidTopicsOF} onChange={v => setConfigs(p => ({ ...p, avoidTopicsOF: v }))} />
+              <Input label="Avoid Topics — Personal Hard Limits (from Boundaries)" value={configs.avoidTopicsPersonal} onChange={v => setConfigs(p => ({ ...p, avoidTopicsPersonal: v }))} />
+              <Input label="Total Spend Threshold ($)" value={configs.spendThreshold} onChange={v => setConfigs(p => ({ ...p, spendThreshold: v }))} />
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              {[
+                { key: "vipApplication", label: "VIP Application" },
+                { key: "specialServices", label: "Special Services (from Boundaries)" },
+                { key: "fanFrustration", label: "Fan Frustration Detection" },
+                { key: "runOutContent", label: "Run Out of Content" },
+                { key: "timeWaster", label: "Time Waster Detection" },
+                { key: "blacklist", label: "Blacklist" },
+              ].map(item => (
+                <label key={item.key} style={{
+                  display: "flex", alignItems: "center", gap: 10, padding: "8px 12px",
+                  borderRadius: 8, cursor: "pointer",
+                  background: configs[item.key] ? C.accent + "12" : "transparent",
+                  border: `1px solid ${configs[item.key] ? C.accent + "40" : C.border}`,
+                }}>
+                  <input type="checkbox" checked={configs[item.key]} onChange={e => setConfigs(p => ({ ...p, [item.key]: e.target.checked }))}
+                    style={{ width: 16, height: 16, accentColor: C.accent }} />
+                  <span style={{ color: C.text, fontSize: 13 }}>{item.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <Button onClick={() => setConfigDone(true)}>
+              {Icons.check} Confirm Auto AI Configs
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* All Done */}
+      {allDone && (
+        <div style={{
+          marginTop: 24, padding: 24, borderRadius: 12,
+          background: `linear-gradient(135deg, ${C.greenBg}, ${C.purpleBg})`,
+          border: `1px solid ${C.green}30`, textAlign: "center",
+        }}>
+          <div style={{ fontSize: 48, marginBottom: 12 }}>🚀</div>
+          <div style={{ color: C.text, fontSize: 20, fontWeight: 700, marginBottom: 8 }}>AutoPilot is Ready!</div>
+          <div style={{ color: C.textMuted, fontSize: 14, marginBottom: 20 }}>
+            All configurations are complete. Ashley W.'s AI agent is ready to go live.
+          </div>
+          <Button onClick={onNext} variant="success" style={{ fontSize: 16, padding: "12px 40px" }}>
+            {Icons.spark} Activate AutoPilot
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Step 4: Onboarding Complete ───
+function Step4() {
+  const [showConfetti, setShowConfetti] = useState(true);
+  const [statsVisible, setStatsVisible] = useState(false);
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setStatsVisible(true), 600);
+    const t2 = setTimeout(() => setShowConfetti(false), 4000);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, []);
+
+  const stats = [
+    { label: "Data Synced", value: "4.6 GB", icon: Icons.database, color: C.accent },
+    { label: "Bundles Ready", value: "6", icon: Icons.image, color: C.purple },
+    { label: "AI Configs Set", value: "12", icon: Icons.bot, color: C.green },
+    { label: "Crawlers Active", value: "6/6", icon: Icons.globe, color: C.orange },
+  ];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "60vh", textAlign: "center", position: "relative" }}>
+
+      {/* Confetti particles */}
+      {showConfetti && (
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden", pointerEvents: "none" }}>
+          {Array.from({ length: 40 }).map((_, i) => (
+            <div key={i} style={{
+              position: "absolute",
+              left: `${Math.random() * 100}%`,
+              top: `-${Math.random() * 20}%`,
+              width: Math.random() * 10 + 6,
+              height: Math.random() * 10 + 6,
+              borderRadius: Math.random() > 0.5 ? "50%" : "2px",
+              background: [C.green, C.accent, C.purple, C.orange, "#f472b6", "#34d399", "#fbbf24"][i % 7],
+              animation: `confettiFall ${2 + Math.random() * 3}s ease-in forwards`,
+              animationDelay: `${Math.random() * 1.5}s`,
+              opacity: 0.9,
+            }} />
+          ))}
+        </div>
+      )}
+
+      <style>{`
+        @keyframes confettiFall {
+          0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+          100% { transform: translateY(700px) rotate(${360 + Math.random() * 360}deg); opacity: 0; }
+        }
+        @keyframes fadeInUp {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes scaleIn {
+          from { opacity: 0; transform: scale(0.8); }
+          to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes pulse {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.05); }
+        }
+      `}</style>
+
+      {/* Success icon */}
+      <div style={{
+        width: 100, height: 100, borderRadius: "50%",
+        background: `linear-gradient(135deg, ${C.green}, ${C.accent})`,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        marginBottom: 28, animation: "scaleIn 0.5s ease-out, pulse 2s ease-in-out infinite",
+        boxShadow: `0 0 60px ${C.green}30`,
+      }}>
+        <svg width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="#fff" strokeWidth="2.5"><path d="M5 13l4 4L19 7" /></svg>
+      </div>
+
+      {/* Main message */}
+      <div style={{ animation: "fadeInUp 0.6s ease-out" }}>
+        <h1 style={{ color: C.text, fontSize: 32, fontWeight: 800, margin: 0, marginBottom: 12 }}>
+          Onboarding Complete!
+        </h1>
+        <p style={{ color: C.textMuted, fontSize: 17, margin: 0, maxWidth: 520, lineHeight: 1.6, marginBottom: 8 }}>
+          All configurations have been set up successfully. AutoPilot has been activated for <span style={{ color: C.accent, fontWeight: 600 }}>Ashley W.</span>
+        </p>
+        <p style={{ color: C.text, fontSize: 16, margin: 0, maxWidth: 520, lineHeight: 1.6, marginBottom: 32 }}>
+          The AI agent is now live and ready to engage with fans. Enjoy your smart Creator experience! 🎉
+        </p>
+      </div>
+
+      {/* Stats cards */}
+      <div style={{
+        display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, width: "100%", maxWidth: 700,
+        marginBottom: 36, opacity: statsVisible ? 1 : 0,
+        transform: statsVisible ? "translateY(0)" : "translateY(20px)",
+        transition: "all 0.6s ease-out",
+      }}>
+        {stats.map((stat, i) => (
+          <div key={i} style={{
+            padding: 20, borderRadius: 12,
+            background: C.card, border: `1px solid ${C.cardBorder}`,
+            transition: "all 0.3s", transitionDelay: `${i * 100}ms`,
+          }}>
+            <div style={{ color: stat.color, marginBottom: 8, display: "flex", justifyContent: "center" }}>{stat.icon}</div>
+            <div style={{ color: C.text, fontSize: 24, fontWeight: 800, marginBottom: 4 }}>{stat.value}</div>
+            <div style={{ color: C.textMuted, fontSize: 12, fontWeight: 500 }}>{stat.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* AutoPilot status badge */}
+      <div style={{
+        display: "inline-flex", alignItems: "center", gap: 10,
+        padding: "12px 28px", borderRadius: 50,
+        background: C.greenBg, border: `1px solid ${C.green}40`,
+        marginBottom: 32, animation: "fadeInUp 0.8s ease-out",
+      }}>
+        <div style={{ width: 10, height: 10, borderRadius: "50%", background: C.green, boxShadow: `0 0 12px ${C.green}`, animation: "pulse 1.5s ease-in-out infinite" }} />
+        <span style={{ color: C.green, fontWeight: 700, fontSize: 15 }}>AutoPilot is Active</span>
+      </div>
+
+      {/* Action buttons */}
+      <div style={{ display: "flex", gap: 12, animation: "fadeInUp 1s ease-out" }}>
+        <Button variant="primary" style={{ padding: "12px 32px", fontSize: 15 }}>
+          {Icons.home} Go to Dashboard
+        </Button>
+        <Button variant="secondary" style={{ padding: "12px 32px", fontSize: 15 }}>
+          💬 View Messages Pro
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main App ───
+function OnboardingDemo() {
+  const [step, setStep] = useState(0);
+
+  const steps = [
+    { id: 0, label: "Account Binding", icon: Icons.shield },
+    { id: 1, label: "Bank & Revenue", icon: "💰" },
+    { id: 2, label: "Data Sync", icon: Icons.database },
+    { id: 3, label: "AutoPilot Config", icon: Icons.bot },
+    { id: 4, label: "Complete", icon: "🎉" },
+  ];
+
+  const sidebarItems = [
+    { label: "Home Page", icon: Icons.home, active: false },
+    { label: "Messages Pro", icon: "💬", active: false },
+    { label: "Vault Pro", icon: "🔒", active: false },
+    { label: "OF Manager", icon: "📊", active: false },
+    { label: "Onboarding", icon: "🚀", active: true },
+    { label: "Notifications", icon: "🔔", active: false },
+    { label: "Statistics", icon: "📈", active: false },
+    { label: "Settings", icon: "⚙️", active: false },
+  ];
+
+  return (
+    <div style={{ display: "flex", height: "100vh", background: C.bg, fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", overflow: "hidden" }}>
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+        * { box-sizing: border-box; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 3px; }
+        input:focus, select:focus { border-color: ${C.accent} !important; }
+      `}</style>
+
+      {/* Sidebar */}
+      <div style={{ width: 220, background: C.sidebar, borderRight: `1px solid ${C.border}`, display: "flex", flexDirection: "column", flexShrink: 0 }}>
+        <div style={{ padding: "20px 16px", display: "flex", alignItems: "center", gap: 10, borderBottom: `1px solid ${C.border}` }}>
+          <div style={{ width: 36, height: 36, borderRadius: 8, background: `linear-gradient(135deg, ${C.accent}, ${C.purple})`, display: "flex", alignItems: "center", justifyContent: "center", color: C.white, fontWeight: 800, fontSize: 14 }}>C</div>
+          <div>
+            <div style={{ color: C.text, fontWeight: 700, fontSize: 15 }}>CREATOR</div>
+            <div style={{ color: C.textMuted, fontSize: 11 }}>v1.40.5</div>
+          </div>
+        </div>
+
+        <div style={{ padding: "12px 8px", flex: 1 }}>
+          {sidebarItems.map((item) => (
+            <div key={item.label} style={{
+              display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 8,
+              marginBottom: 2, cursor: "pointer",
+              background: item.active ? C.sidebarActive : "transparent",
+              color: item.active ? C.white : C.textMuted,
+              fontWeight: item.active ? 600 : 400, fontSize: 14,
+            }}>
+              <span style={{ width: 20, textAlign: "center" }}>{typeof item.icon === "string" ? item.icon : item.icon}</span>
+              {item.label}
+            </div>
+          ))}
+        </div>
+
+        <div style={{ padding: "16px", borderTop: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.accent, display: "flex", alignItems: "center", justifyContent: "center", color: C.white, fontWeight: 700, fontSize: 13 }}>AW</div>
+          <div>
+            <div style={{ color: C.text, fontSize: 13, fontWeight: 600 }}>Ashley W.</div>
+            <div style={{ color: C.textMuted, fontSize: 11 }}>Creator</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        {/* Top Bar with Stepper */}
+        <div style={{ padding: "16px 32px", background: C.sidebar, borderBottom: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 32 }}>
+          <span style={{ color: C.text, fontWeight: 700, fontSize: 18, whiteSpace: "nowrap" }}>New Creator Onboarding</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 0, flex: 1, justifyContent: "center" }}>
+            {steps.map((s, i) => (
+              <div key={s.id} style={{ display: "flex", alignItems: "center" }}>
+                <div onClick={() => i <= step ? setStep(i) : null} style={{
+                  display: "flex", alignItems: "center", gap: 8, padding: "6px 16px", borderRadius: 20,
+                  cursor: i <= step ? "pointer" : "default",
+                  background: step === i ? C.accent + "20" : "transparent",
+                  border: `1px solid ${step === i ? C.accent : step > i ? C.green + "40" : C.border}`,
+                  transition: "all 0.3s",
+                }}>
+                  <div style={{
+                    width: 24, height: 24, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+                    background: step > i ? C.green : step === i ? C.accent : C.surface,
+                    color: C.white, fontSize: 12, fontWeight: 700,
+                  }}>
+                    {step > i ? Icons.check : i}
+                  </div>
+                  <span style={{ color: step >= i ? C.text : C.textMuted, fontWeight: 600, fontSize: 13, whiteSpace: "nowrap" }}>{s.label}</span>
+                </div>
+                {i < steps.length - 1 && (
+                  <div style={{ width: 32, height: 2, background: step > i ? C.green : C.border, margin: "0 4px" }} />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Content Area */}
+        <div style={{ flex: 1, overflow: "auto", padding: 32 }}>
+          <div style={{ maxWidth: 900, margin: "0 auto" }}>
+            {step === 0 && <Step0 onNext={() => setStep(1)} />}
+            {step === 1 && <Step1 onNext={() => setStep(2)} />}
+            {step === 2 && <Step2 onNext={() => setStep(3)} />}
+            {step === 3 && <Step3 onNext={() => setStep(4)} />}
+            {step === 4 && <Step4 />}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<OnboardingDemo />);
+</script>
+</body>
+</html>
